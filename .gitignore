@@ -1,0 +1,122 @@
+# Compiled output
+/dist
+/build
+/node_modules
+/.pnp
+.pnp.js
+
+# Oracle Instant Client binaries
+/instantclient_11_2
+/instantclient_11_2_windows
+/instantclient_11_2_linux
+/instantclient_19_21
+/instantclient_*
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Diagnostic reports
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# Tests
+/coverage
+/.nyc_output
+*.lcov
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+*.sublime-project
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Environment variables
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+.env.*.local
+
+# Temp files and directories
+.temp
+.tmp
+*.tmp
+*.swp
+*.swo
+*~
+
+# TypeScript
+*.tsbuildinfo
+.tscache/
+
+# NestJS
+.nest/
+
+# Database files
+*.sqlite
+*.sqlite3
+*.db
+
+# Backups
+*.bak
+*.backup
+*.old
+
+# PM2
+.pm2/
+
+# Secrets and credentials
+*.pem
+*.key
+*.cert
+*.crt
+*.p12
+*.pfx
+credentials.json
+secrets.json
+jira-config.json
+
+# Uploads and temporary files
+uploads/
+temp-uploads/
+
+# Build analysis
+stats.json
+bundle-analyzer-report.html
+
+# E2E testing
+/test/e2e/screenshots/
+/test/e2e/videos/
