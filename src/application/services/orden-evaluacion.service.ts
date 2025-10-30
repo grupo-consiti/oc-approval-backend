@@ -140,9 +140,12 @@ export class OrdenEvaluacionService {
     return `${year}-${month}`;
   }
 
-  // TODO: Implementar métodos adicionales
+  async obtenerOrdenesPendientes(): Promise<Orden[]> {
+    return this.ordenRepository.findPendientes();
+  }
+
+  // TODO Tarea #16-17: Implementar métodos de aprobación/rechazo
   // - obtenerOrden(id: string)
-  // - listarOrdenesPendientes()
   // - aprobarOrden(id: string, aprobadorId: string)
   // - rechazarOrden(id: string, aprobadorId: string, razon: string)
 }

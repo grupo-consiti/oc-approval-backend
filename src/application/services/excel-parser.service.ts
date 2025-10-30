@@ -34,24 +34,48 @@ export interface ExcelValidationError {
 
 @Injectable()
 export class ExcelParserService {
+  // Mapeo de columnas Excel (español) a nombres internos
+  private readonly COLUMN_MAP = {
+    'País': 'COUNTRY_ID',
+    'Division': 'DIVISION',
+    'Comprador': 'BUYER',
+    'DEPT': 'DEPT',
+    'CLASE': 'CLASS',
+    'MARCA': 'BRAND',
+    'Meses ': 'FISCAL_MONTH',
+    'Plnr Wf BOP $': 'PLAN_BOP',
+    'Plnr Wf EOP $': 'PLAN_EOP',
+    'Plnr Wf Ttl Sales $': 'PLAN_SALES',
+    'Plnr Wf Rec $': 'PLAN_REC',
+    'Plnr Wf Ttl MkD $': 'PLAN_MKD',
+    'Lp BOP $': 'REAL_BOP',
+    'Lp EOP $': 'REAL_EOP',
+    'Lp Ttl Sales $': 'REAL_SALES',
+    'Lp Rec $': 'REAL_REC',
+    'Lp Ttl MkD $': 'REAL_MKD',
+    'Valor retail': 'RETAIL_VALUE',
+    'On order $': 'ON_ORDER_AMOUNT',
+    'Recibo $': 'RECEIPT_AMOUNT',
+  };
+
   private readonly REQUIRED_COLUMNS = [
-    'COUNTRY_ID',
-    'DIVISION',
-    'BUYER',
+    'País',
+    'Division',
+    'Comprador',
     'DEPT',
-    'CLASS',
-    'BRAND',
-    'FISCAL_MONTH',
-    'PLAN_BOP',
-    'PLAN_EOP',
-    'PLAN_SALES',
-    'PLAN_REC',
-    'PLAN_MKD',
-    'REAL_BOP',
-    'REAL_EOP',
-    'REAL_SALES',
-    'REAL_REC',
-    'REAL_MKD',
+    'CLASE',
+    'MARCA',
+    'Meses ',
+    'Plnr Wf BOP $',
+    'Plnr Wf EOP $',
+    'Plnr Wf Ttl Sales $',
+    'Plnr Wf Rec $',
+    'Plnr Wf Ttl MkD $',
+    'Lp BOP $',
+    'Lp EOP $',
+    'Lp Ttl Sales $',
+    'Lp Rec $',
+    'Lp Ttl MkD $',
   ];
 
   async parseOTBExcel(buffer: Buffer): Promise<{
@@ -118,89 +142,66 @@ export class ExcelParserService {
     const errors: ExcelValidationError[] = [];
 
     // Validar campos de texto
-    if (!row.COUNTRY_ID || String(row.COUNTRY_ID).trim() === '') {
+    if (!row['País'] || String(row['País']).trim() === '') {
       errors.push({
         row: rowNumber,
-        field: 'COUNTRY_ID',
-        message: 'El campo COUNTRY_ID es requerido',
-        value: row.COUNTRY_ID,
+        field: 'País',
+        message: 'El campo País es requerido',
+        value: row['País'],
       });
     }
 
-    if (!row.DIVISION || String(row.DIVISION).trim() === '') {
+    if (!row['Division'] || String(row['Division']).trim() === '') {
       errors.push({
         row: rowNumber,
-        field: 'DIVISION',
-        message: 'El campo DIVISION es requerido',
-        value: row.DIVISION,
+        field: 'Division',
+        message: 'El campo Division es requerido',
+        value: row['Division'],
       });
     }
 
-    if (!row.BUYER || String(row.BUYER).trim() === '') {
+    if (!row['Comprador'] || String(row['Comprador']).trim() === '') {
       errors.push({
         row: rowNumber,
-        field: 'BUYER',
-        message: 'El campo BUYER es requerido',
-        value: row.BUYER,
+        field: 'Comprador',
+        message: 'El campo Comprador es requerido',
+        value: row['Comprador'],
       });
     }
 
-    if (!row.DEPT || String(row.DEPT).trim() === '') {
+    if (!row['DEPT'] || String(row['DEPT']).trim() === '') {
       errors.push({
         row: rowNumber,
         field: 'DEPT',
         message: 'El campo DEPT es requerido',
-        value: row.DEPT,
+        value: row['DEPT'],
       });
     }
 
-    if (!row.CLASS || String(row.CLASS).trim() === '') {
-      errors.push({
-        row: rowNumber,
-        field: 'CLASS',
-        message: 'El campo CLASS es requerido',
-        value: row.CLASS,
-      });
-    }
+    // CLASE y MARCA pueden ser 0, no son requeridos como no-vacío
 
-    if (!row.BRAND || String(row.BRAND).trim() === '') {
+    // Validar fiscal month (formato "25-Jan")
+    if (!row['Meses '] || String(row['Meses ']).trim() === '') {
       errors.push({
         row: rowNumber,
-        field: 'BRAND',
-        message: 'El campo BRAND es requerido',
-        value: row.BRAND,
-      });
-    }
-
-    // Validar fiscal month (formato YYYY-MM)
-    if (!row.FISCAL_MONTH || String(row.FISCAL_MONTH).trim() === '') {
-      errors.push({
-        row: rowNumber,
-        field: 'FISCAL_MONTH',
-        message: 'El campo FISCAL_MONTH es requerido',
-        value: row.FISCAL_MONTH,
-      });
-    } else if (!/^\d{4}-\d{2}$/.test(String(row.FISCAL_MONTH))) {
-      errors.push({
-        row: rowNumber,
-        field: 'FISCAL_MONTH',
-        message: 'El formato de FISCAL_MONTH debe ser YYYY-MM',
-        value: row.FISCAL_MONTH,
+        field: 'Meses ',
+        message: 'El campo Meses es requerido',
+        value: row['Meses '],
       });
     }
 
     // Validar campos numéricos
     const numericFields = [
-      'PLAN_BOP',
-      'PLAN_EOP',
-      'PLAN_SALES',
-      'PLAN_REC',
-      'PLAN_MKD',
-      'REAL_BOP',
-      'REAL_EOP',
-      'REAL_SALES',
-      'REAL_REC',
-      'REAL_MKD',
+      'Plnr Wf BOP $',
+      'Plnr Wf EOP $',
+      'Plnr Wf Ttl Sales $',
+      'Plnr Wf Rec $',
+      'Plnr Wf Ttl MkD $',
+      'Lp BOP $',
+      'Lp EOP $',
+      'Lp Ttl Sales $',
+      'Lp Rec $',
+      'Lp Ttl MkD $',
     ];
 
     numericFields.forEach((field) => {
@@ -225,28 +226,56 @@ export class ExcelParserService {
   }
 
   private mapRowToOTB(row: any): ParsedOTBRow {
+    // Extraer códigos de campos que tienen formato "CODIGO - DESCRIPCION"
+    const extractCode = (value: string | number, maxLength?: number): string => {
+      if (typeof value === 'number') return String(value);
+      const str = String(value).trim();
+      const match = str.match(/^(\S+)\s*-/);
+      const code = match ? match[1] : str;
+      return maxLength ? code.substring(0, maxLength) : code;
+    };
+
+    // Convertir mes de formato "25-Jan" a "2025-01"
+    const convertMonth = (monthStr: string): string => {
+      const monthMap: { [key: string]: string } = {
+        'Jan': '01', 'Feb': '02', 'Mar': '03', 'Apr': '04',
+        'May': '05', 'Jun': '06', 'Jul': '07', 'Aug': '08',
+        'Sep': '09', 'Oct': '10', 'Nov': '11', 'Dec': '12'
+      };
+
+      const parts = monthStr.trim().split('-');
+      if (parts.length === 2) {
+        const year = '20' + parts[0];
+        const month = monthMap[parts[1]];
+        if (month) {
+          return `${year}-${month}`;
+        }
+      }
+      return monthStr;
+    };
+
     return {
-      countryId: String(row.COUNTRY_ID).trim(),
-      division: String(row.DIVISION).trim(),
-      buyer: String(row.BUYER).trim(),
-      dept: String(row.DEPT).trim(),
-      class: String(row.CLASS).trim(),
-      brand: String(row.BRAND).trim(),
-      fiscalMonth: String(row.FISCAL_MONTH).trim(),
-      planBop: Number(row.PLAN_BOP),
-      planEop: Number(row.PLAN_EOP),
-      planSales: Number(row.PLAN_SALES),
-      planRec: Number(row.PLAN_REC),
-      planMkd: Number(row.PLAN_MKD),
-      realBop: Number(row.REAL_BOP),
-      realEop: Number(row.REAL_EOP),
-      realSales: Number(row.REAL_SALES),
-      realRec: Number(row.REAL_REC),
-      realMkd: Number(row.REAL_MKD),
-      retailValue: row.RETAIL_VALUE ? Number(row.RETAIL_VALUE) : undefined,
-      onOrderAmount: row.ON_ORDER_AMOUNT ? Number(row.ON_ORDER_AMOUNT) : undefined,
-      receiptAmount: row.RECEIPT_AMOUNT ? Number(row.RECEIPT_AMOUNT) : undefined,
-      otbMesAnterior: row.OTB_MES_ANTERIOR ? Number(row.OTB_MES_ANTERIOR) : undefined,
+      countryId: String(row['País']).trim().substring(0, 3),
+      division: extractCode(row['Division'], 4),
+      buyer: extractCode(row['Comprador'], 100),
+      dept: extractCode(row['DEPT'], 4),
+      class: extractCode(row['CLASE'] || '0', 4),
+      brand: extractCode(row['MARCA'] || '0', 50),
+      fiscalMonth: convertMonth(row['Meses ']),
+      planBop: Number(row['Plnr Wf BOP $']) || 0,
+      planEop: Number(row['Plnr Wf EOP $']) || 0,
+      planSales: Number(row['Plnr Wf Ttl Sales $']) || 0,
+      planRec: Number(row['Plnr Wf Rec $']) || 0,
+      planMkd: Number(row['Plnr Wf Ttl MkD $']) || 0,
+      realBop: Number(row['Lp BOP $']) || 0,
+      realEop: Number(row['Lp EOP $']) || 0,
+      realSales: Number(row['Lp Ttl Sales $']) || 0,
+      realRec: Number(row['Lp Rec $']) || 0,
+      realMkd: Number(row['Lp Ttl MkD $']) || 0,
+      retailValue: row['Valor retail'] ? Number(row['Valor retail']) : 0,
+      onOrderAmount: row['On order $'] ? Number(row['On order $']) : 0,
+      receiptAmount: row['Recibo $'] ? Number(row['Recibo $']) : 0,
+      otbMesAnterior: undefined, // Este campo se calcula después
     };
   }
 }

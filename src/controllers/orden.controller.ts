@@ -1,4 +1,4 @@
-import { Controller, Post, Body, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Get, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { OrdenEvaluacionService } from '../application/services/orden-evaluacion.service';
 import { EvaluarOrdenRequestDto, EvaluarOrdenResponseDto } from '../application/dto/evaluar-orden.dto';
@@ -23,7 +23,27 @@ export class OrdenController {
     return this.ordenEvaluacionService.evaluarOrden(request);
   }
 
-  // TODO: Implementar endpoints adicionales
+  @Get('pendientes')
+  @ApiOperation({ summary: 'Listar órdenes pendientes de aprobación' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Lista de órdenes pendientes',
+  })
+  async listarPendientes() {
+    return this.ordenEvaluacionService.obtenerOrdenesPendientes();
+  }
+
+  @Get('health')
+  @ApiOperation({ summary: 'Health check del módulo de órdenes' })
+  health() {
+    return {
+      status: 'ok',
+      module: 'ordenes',
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  // TODO Tarea #16-17: Implementar endpoints de aprobación/rechazo
   // @Get(':id')
   // async obtenerOrden(@Param('id') id: string) {}
 

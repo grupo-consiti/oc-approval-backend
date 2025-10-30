@@ -24,17 +24,36 @@ export class OTBMonthlyRepository implements IOTBMonthlyRepository {
   }
 
   async saveMany(otbs: OTBMonthly[]): Promise<OTBMonthly[]> {
-    // Generar IDs para los que no tienen
-    for (const otb of otbs) {
-      if (!otb.id) {
-        const result = await this.repository.query(
-          'SELECT ALS_POAPRV_OTB_MONTHLY_SEQ.NEXTVAL AS "nextId" FROM DUAL'
-        );
-        otb.id = result[0].nextId;
-      }
+    // Contar cuántos registros necesitan ID
+    const needIds = otbs.filter(otb => !otb.id);
+
+    if (needIds.length > 0) {
+      // Obtener todos los IDs necesarios en UNA SOLA QUERY usando CONNECT BY
+      const result = await this.repository.query(
+        `SELECT ALS_POAPRV_OTB_MONTHLY_SEQ.NEXTVAL AS "nextId"
+         FROM DUAL
+         CONNECT BY LEVEL <= :count`,
+        [needIds.length]
+      );
+
+      // Asignar los IDs obtenidos a los registros que los necesitan
+      needIds.forEach((otb, index) => {
+        otb.id = result[index].nextId;
+      });
     }
 
-    return this.repository.save(otbs);
+    // Usar chunking para insertar en lotes de 1000 registros
+    // Esto evita problemas con demasiados parámetros en la query
+    const chunkSize = 1000;
+    const savedResults: OTBMonthly[] = [];
+
+    for (let i = 0; i < otbs.length; i += chunkSize) {
+      const chunk = otbs.slice(i, i + chunkSize);
+      const saved = await this.repository.save(chunk);
+      savedResults.push(...saved);
+    }
+
+    return savedResults;
   }
 
   async findByFiscalMonth(fiscalMonth: string): Promise<OTBMonthly[]> {

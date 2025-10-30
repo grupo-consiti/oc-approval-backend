@@ -61,15 +61,15 @@ export class OTBMonthly {
   @Column({ name: 'REAL_MKD', type: 'number', precision: 15, scale: 2 })
   realMkd: number;
 
-  // Campos calculados
+  // Campos calculados - Se cargan desde Excel si existen, sino NULL
   @Column({ name: 'OTB_ACUMULADO', type: 'number', precision: 15, scale: 2, nullable: true })
-  otbAcumulado: number;
+  otbAcumulado?: number;
 
   @Column({ name: 'RECIBO_DISPONIBLE', type: 'number', precision: 15, scale: 2, nullable: true })
-  reciboDisponible: number;
+  reciboDisponible?: number;
 
   @Column({ name: 'OTB_DISPONIBLE', type: 'number', precision: 15, scale: 2, nullable: true })
-  otbDisponible: number;
+  otbDisponible?: number;
 
   // Campos del mes actual
   @Column({ name: 'RETAIL_VALUE', type: 'number', precision: 15, scale: 2, nullable: true })
@@ -91,41 +91,6 @@ export class OTBMonthly {
   @Column({ name: 'SOURCE_FILE', type: 'varchar', length: 500, nullable: true })
   sourceFile?: string;
 
-  @Column({ name: 'OTB_MES_ANTERIOR', type: 'number', precision: 15, scale: 2, nullable: true })
-  otbMesAnterior?: number;
-
-  /**
-   * Calcula el OTB acumulado según fórmula Excel
-   * OTB ACUMULADO = plan_eop - real_bop - plan_sales + real_rec
-   */
-  calcularOTBAcumulado(): number {
-    return this.planEop - this.realBop - this.planSales + this.realRec;
-  }
-
-  /**
-   * Calcula el recibo disponible
-   * RECIBO DISPONIBLE = OTB_MES_ANTERIOR - on_order_amount
-   */
-  calcularReciboDisponible(): number {
-    return (this.otbMesAnterior || 0) - (this.onOrderAmount || 0);
-  }
-
-  /**
-   * Calcula el OTB disponible
-   * DISPONIBLE = MIN(otb_acumulado, recibo_disponible)
-   */
-  calcularOTBDisponible(): number {
-    const acumulado = this.calcularOTBAcumulado();
-    const recibo = this.calcularReciboDisponible();
-    return Math.min(acumulado, recibo);
-  }
-
-  /**
-   * Ejecuta todos los cálculos y actualiza los campos
-   */
-  ejecutarCalculos(): void {
-    this.otbAcumulado = this.calcularOTBAcumulado();
-    this.reciboDisponible = this.calcularReciboDisponible();
-    this.otbDisponible = this.calcularOTBDisponible();
-  }
+  // NOTA: La columna OTB_MES_ANTERIOR no existe en la BD actual
+  // Se omite este campo hasta que se agregue a la tabla
 }

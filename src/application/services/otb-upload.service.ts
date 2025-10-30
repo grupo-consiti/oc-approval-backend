@@ -41,10 +41,11 @@ export class OTBUploadService {
         file.buffer,
       );
 
-      savedUpload.totalRecords = data.length;
+      savedUpload.totalRecords = data.length + errors.length;
+      savedUpload.failedRecords = errors.length;
 
-      if (errors.length > 0) {
-        savedUpload.failedRecords = errors.length;
+      // Si hay demasiados errores (más del 50%), rechazar todo
+      if (errors.length > 0 && errors.length > data.length) {
         savedUpload.marcarComoError(errors);
         await this.otbUploadRepository.update(savedUpload);
 
@@ -58,19 +59,18 @@ export class OTBUploadService {
           failedRecords: savedUpload.failedRecords,
           status: savedUpload.status,
           errors,
-          message: `Se encontraron ${errors.length} errores de validación`,
+          message: `Se encontraron demasiados errores de validación (${errors.length} de ${savedUpload.totalRecords})`,
         };
       }
 
-      // Validar que todos los registros sean del mismo mes
-      const invalidMonths = data.filter((row) => row.fiscalMonth !== uploadMonth);
-      if (invalidMonths.length > 0) {
-        const error: ExcelValidationError = {
-          row: 0,
-          field: 'FISCAL_MONTH',
-          message: `El archivo contiene registros de meses diferentes al mes de carga (${uploadMonth})`,
-        };
-        savedUpload.marcarComoError([error]);
+      // Si hay errores, guardarlos para referencia pero continuar con registros válidos
+      if (errors.length > 0) {
+        savedUpload.errorsJson = JSON.stringify(errors);
+      }
+
+      // Si no hay datos válidos, marcar como error
+      if (data.length === 0) {
+        savedUpload.marcarComoError(errors);
         await this.otbUploadRepository.update(savedUpload);
 
         return {
@@ -80,17 +80,22 @@ export class OTBUploadService {
           uploadMonth: savedUpload.uploadMonth,
           totalRecords: savedUpload.totalRecords,
           successRecords: 0,
-          failedRecords: data.length,
+          failedRecords: savedUpload.failedRecords,
           status: savedUpload.status,
-          errors: [error],
-          message: 'El mes fiscal de los registros no coincide con el mes de carga',
+          errors,
+          message: `No se encontraron registros válidos. Total de errores: ${errors.length}`,
         };
       }
 
-      // Eliminar registros existentes del mes
-      await this.otbMonthlyRepository.deleteByFiscalMonth(uploadMonth);
+      // Obtener meses únicos del archivo
+      const uniqueMonths = [...new Set(data.map(row => row.fiscalMonth))];
 
-      // Insertar nuevos registros
+      // Eliminar registros existentes de todos los meses que vienen en el archivo
+      for (const month of uniqueMonths) {
+        await this.otbMonthlyRepository.deleteByFiscalMonth(month);
+      }
+
+      // Insertar todos los registros válidos
       const otbEntities = data.map((row) => {
         const otb = new OTBMonthly();
         otb.countryId = row.countryId;
@@ -113,12 +118,14 @@ export class OTBUploadService {
         otb.retailValue = row.retailValue;
         otb.onOrderAmount = row.onOrderAmount;
         otb.receiptAmount = row.receiptAmount;
-        otb.otbMesAnterior = row.otbMesAnterior;
+        // otbMesAnterior se omite por ahora (no viene en Excel, se calculará después)
         otb.uploadUser = uploadUser;
         otb.sourceFile = file.originalname;
 
-        // Ejecutar cálculos
-        otb.ejecutarCalculos();
+        // TEMPORAL: Cálculos omitidos para mejorar performance
+        // Los campos calculados (otbAcumulado, reciboDisponible, otbDisponible)
+        // se calcularán posteriormente cuando sea necesario
+        // otb.ejecutarCalculos();
 
         return otb;
       });
@@ -129,6 +136,15 @@ export class OTBUploadService {
       savedUpload.marcarComoCompletado();
       await this.otbUploadRepository.update(savedUpload);
 
+      // Información sobre los meses cargados
+      const mesesInfo = uniqueMonths.length > 1
+        ? ` (${uniqueMonths.length} meses: ${uniqueMonths.sort().join(', ')})`
+        : ` (mes: ${uniqueMonths[0]})`;
+
+      const message = errors.length > 0
+        ? `Carga completada: ${savedUpload.successRecords} registros exitosos${mesesInfo}. ${errors.length} filas omitidas por errores de validación.`
+        : `Carga completada exitosamente: ${savedUpload.successRecords} registros${mesesInfo}`;
+
       return {
         success: true,
         uploadId: savedUpload.id,
@@ -138,7 +154,8 @@ export class OTBUploadService {
         successRecords: savedUpload.successRecords,
         failedRecords: savedUpload.failedRecords,
         status: savedUpload.status,
-        message: `Se cargaron exitosamente ${savedUpload.successRecords} registros`,
+        errors: errors.length > 0 ? errors : undefined,
+        message,
       };
     } catch (error) {
       savedUpload.marcarComoError([
