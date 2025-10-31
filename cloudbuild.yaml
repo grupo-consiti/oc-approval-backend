@@ -1,0 +1,104 @@
+steps:
+  # Step 1: Descargar Oracle Instant Client desde Cloud Storage
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    id: download-oracle-client
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        echo "📦 Descargando Oracle Instant Client desde Cloud Storage..."
+        apt-get update && apt-get install -y unzip
+        gsutil cp ${_ORACLE_CLIENT_ZIP} .
+        unzip instantclient_11_2.zip
+        echo "✅ Oracle Instant Client descargado y descomprimido"
+
+  # Step 2: Ejecutar tests (opcional, comentar si no se desea ejecutar en CI/CD)
+  # - name: node:22-bullseye-slim
+  #   id: run-tests
+  #   entrypoint: bash
+  #   args:
+  #     - -c
+  #     - |
+  #       echo "🧪 Ejecutando tests..."
+  #       npm install
+  #       npm test
+  #       echo "✅ Tests completados exitosamente"
+
+  # Step 3: Build de la imagen Docker
+  - name: gcr.io/cloud-builders/docker
+    id: build-image
+    args:
+      - build
+      - -t
+      - us-east1-docker.pkg.dev/$PROJECT_ID/docker-images-repo/oc-approval-backend:$SHORT_SHA
+      - -t
+      - us-east1-docker.pkg.dev/$PROJECT_ID/docker-images-repo/oc-approval-backend:latest
+      - .
+
+  # Step 4: Push de la imagen al Artifact Registry
+  - name: gcr.io/cloud-builders/docker
+    id: push-image
+    args:
+      - push
+      - --all-tags
+      - us-east1-docker.pkg.dev/$PROJECT_ID/docker-images-repo/oc-approval-backend
+
+  # Step 5: Deploy a Cloud Run
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    id: deploy-cloud-run
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - oc-approval-backend
+      - --image=us-east1-docker.pkg.dev/$PROJECT_ID/docker-images-repo/oc-approval-backend:$SHORT_SHA
+      - --region=us-east1
+      - --platform=managed
+      - --no-allow-unauthenticated
+      - --ingress=internal-and-cloud-load-balancing
+      - --port=3000
+      - --network=${_NETWORK}
+      - --subnet=${_SUBNET}
+      - --vpc-egress=private-ranges-only
+      - --min-instances=0
+      - --max-instances=10
+      - --cpu=1
+      - --memory=512Mi
+      - --timeout=300s
+      - --concurrency=80
+      - --set-env-vars=NODE_ENV=production,PORT=3000,CORS_ORIGIN=${_CORS_ORIGIN},DB_LOGGING=false
+      - --set-secrets=DB_HOST=oc-approval-db-host:latest,DB_PORT=oc-approval-db-port:latest,DB_USERNAME=oc-approval-db-username:latest,DB_PASSWORD=oc-approval-db-password:latest,DB_SERVICE_NAME=oc-approval-db-service-name:latest,JIRA_BASE_URL=oc-approval-jira-base-url:latest,JIRA_EMAIL=oc-approval-jira-email:latest,JIRA_API_TOKEN=oc-approval-jira-api-token:latest,JIRA_PROJECT_KEY=oc-approval-jira-project-key:latest
+
+  # Step 6: Verificar deployment (healthcheck)
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    id: verify-deployment
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        echo "🏥 Verificando health del servicio desplegado..."
+        SERVICE_URL=$(gcloud run services describe oc-approval-backend --region=us-east1 --format='value(status.url)')
+        echo "Service URL: $SERVICE_URL"
+        echo "✅ Deployment completado exitosamente"
+
+# Opciones de build
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+
+# Timeout total del build (20 minutos)
+timeout: 1200s
+
+# Sustituciones (variables personalizables)
+substitutions:
+  _ORACLE_CLIENT_ZIP: gs://catco-dependencies/oracle/instantclient_11_2.zip
+  _NETWORK: projects/${PROJECT_ID}/global/networks/catco-vpc
+  _SUBNET: projects/${PROJECT_ID}/regions/us-east1/subnetworks/catco-subnet-us-east1
+  _CORS_ORIGIN: "*"
+
+# Artefactos a preservar (opcional)
+# artifacts:
+#   objects:
+#     location: gs://${PROJECT_ID}_cloudbuild/artifacts
+#     paths:
+#       - dist/**

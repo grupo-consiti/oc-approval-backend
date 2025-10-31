@@ -1,0 +1,63 @@
+# Dependencies
+node_modules
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+
+# Build output
+dist
+build
+*.tsbuildinfo
+
+# Tests
+coverage
+.nyc_output
+test
+**/*.spec.ts
+**/*.test.ts
+jest.config.js
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Documentation
+README.md
+CHANGELOG.md
+docs
+
+# CI/CD (no necesarios en la imagen)
+.github
+.gitlab-ci.yml
+azure-pipelines.yml
+
+# Logs
+logs
+*.log
+
+# Misc
+.editorconfig
+.prettierrc
+.eslintrc.js
+tsconfig.json
+tsconfig.build.json
+
+# Cloud Build (evitar recursión)
+cloudbuild.yaml
+Dockerfile
+.dockerignore

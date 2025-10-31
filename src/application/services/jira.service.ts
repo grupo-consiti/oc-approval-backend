@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Orden } from '../../domain/entities/orden.entity';
 import { JiraTicket, PrioridadTicket, EstadoTicket } from '../../domain/entities/jira-ticket.entity';
 import { JiraRestClient } from '../../infrastructure/external/jira-rest.client';
-import { CrearTicketJiraRequestDto, CrearTicketJiraResponseDto } from '../dto/jira-ticket.dto';
+import { CrearTicketJiraRequestDto, CrearTicketJiraResponseDto, PrioridadJira } from '../dto/jira-ticket.dto';
 
 @Injectable()
 export class JiraService {
@@ -88,14 +88,14 @@ Por favor, revisar y aprobar o rechazar esta orden de compra.
     `.trim();
   }
 
-  private determinarPrioridad(orden: Orden): any {
+  private determinarPrioridad(orden: Orden): PrioridadJira {
     // TODO: Implementar lógica de prioridad basada en monto y otras reglas
     if (orden.montoTotal > 100000) {
-      return 'High';
-    } else if (orden.montoTotal > 50000) {
-      return 'Medium';
+      return PrioridadJira.ALTA;
+    } else if (orden.montoTotal >= 50000) {
+      return PrioridadJira.MEDIA;
     }
-    return 'Low';
+    return PrioridadJira.BAJA;
   }
 
   private mapPrioridadFromJira(prioridadJira: any): PrioridadTicket {
@@ -117,6 +117,49 @@ Por favor, revisar y aprobar o rechazar esta orden de compra.
     return `TKT-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   }
 
-  // TODO: Implementar webhook handler para recibir notificaciones de Jira
-  // async procesarWebhookJira(payload: any): Promise<void> {}
+  /**
+   * Procesa webhooks de Jira para actualizar el estado de las órdenes
+   * @param payload - Payload del webhook de Jira
+   * @returns Resultado del procesamiento
+   */
+  async procesarWebhookJira(payload: any): Promise<any> {
+    // Extraer información del webhook (soporta formato simplificado y completo)
+    const ticketKey = payload.ticketKey || payload.issue?.key;
+    const nuevoEstado = payload.nuevoEstado || payload.issue?.fields?.status?.name;
+    const numeroOrden = payload.numeroOrden || payload.issue?.fields?.customfield_10000;
+    const usuarioAprobador = payload.usuarioAprobador || payload.user?.displayName || payload.issue?.fields?.assignee?.displayName;
+    const comentario = payload.comentario;
+
+    if (!ticketKey) {
+      throw new Error('No se proporcionó el ticket key en el webhook');
+    }
+
+    // Mapear estado de Jira a acciones en el sistema
+    const estadosAprobados = ['Done', 'Aprobado', 'Approved', 'Resolved', 'Cerrado'];
+    const estadosRechazados = ['Rechazado', 'Rejected', 'Declined', 'Cancelled'];
+
+    // TODO: Buscar la orden asociada al ticket en el repositorio
+    // Por ahora, retornamos una respuesta de ejemplo
+
+    let accion = 'pendiente';
+    if (estadosAprobados.some(e => nuevoEstado?.toLowerCase().includes(e.toLowerCase()))) {
+      accion = 'aprobado';
+      // TODO: Actualizar orden a estado APROBADA
+      // await this.ordenRepository.aprobar(ordenId, usuarioAprobador, comentario);
+    } else if (estadosRechazados.some(e => nuevoEstado?.toLowerCase().includes(e.toLowerCase()))) {
+      accion = 'rechazado';
+      // TODO: Actualizar orden a estado RECHAZADA
+      // await this.ordenRepository.rechazar(ordenId, usuarioAprobador, comentario);
+    }
+
+    return {
+      ticketKey,
+      nuevoEstado,
+      numeroOrden,
+      accion,
+      usuarioAprobador,
+      mensaje: `Webhook procesado: Orden ${accion} por ${usuarioAprobador || 'sistema'}`,
+      timestamp: new Date().toISOString(),
+    };
+  }
 }

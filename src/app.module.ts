@@ -31,6 +31,7 @@ import { JiraRestClient } from './infrastructure/external/jira-rest.client';
 import { OTBController } from './controllers/otb.controller';
 import { OrdenController } from './controllers/orden.controller';
 import { HealthController } from './controllers/health.controller';
+import { WebhookController } from './controllers/webhook.controller';
 
 @Module({
   imports: [
@@ -59,7 +60,7 @@ import { HealthController } from './controllers/health.controller';
     }),
     TypeOrmModule.forFeature([OTBMonthly, OTBUpload, OrdenStage]),
   ],
-  controllers: [OTBController, OrdenController, HealthController],
+  controllers: [OTBController, OrdenController, HealthController, WebhookController],
   providers: [
     // Application Services
     ExcelParserService,
